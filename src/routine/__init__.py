@@ -1,2 +1,5 @@
-def main() -> None:
-    print("Hello from routine!")
+from importlib.metadata import version
+
+
+
+__version__ = version("routine-cli")
