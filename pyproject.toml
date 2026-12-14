@@ -1,7 +1,7 @@
 [project]
-name = "routine"
+name = "routine-cli"
 version = "0.1.0"
-description = "Add your description here"
+description = "Linux security benchmark assessment application"
 readme = "README.md"
 authors = [
     { name = "Ayush Kumar", email = "ayush438500@gmail.com" }
@@ -16,11 +16,14 @@ dependencies = [
 ]
 
 [project.scripts]
-routine = "routine:main"
+routine = "routine.main:app"
 
 [build-system]
 requires = ["uv_build>=0.13.14,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "routine"
 
 [dependency-groups]
 dev = [
