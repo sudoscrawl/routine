@@ -145,7 +145,7 @@ func TestChecks(t *testing.T) {
 		{"only a third party's lists", "patches-outdated", with(apt(bash1, ""), lists+"_InRelease", strings.Replace(inRel, "Debian", "Docker", 1)), Unknown, "No package lists"},
 
 		{"up to date", "patches-outdated", apt(bash1, "Package: bash\nArchitecture: amd64\nVersion: 5.2-1\n"), Pass, ""},
-		{"outdated", "patches-outdated", apt(bash1, "Package: bash\nArchitecture: amd64\nVersion: 5.2-1+deb13u1\n"), Fail, "bash (5.2-1, newest is 5.2-1+deb13u1)"},
+		{"outdated", "patches-outdated", apt(bash1, "Package: bash\nArchitecture: amd64\nVersion: 5.2-1+deb13u1\n"), Fail, "1 outdated: bash"},
 		{"other architecture", "patches-outdated", apt(bash1, "Package: bash\nArchitecture: i386\nVersion: 9\n"), Pass, ""},
 		{"backports", "patches-outdated", with(with(apt(bash1, ""), lists+"-backports_InRelease", strings.Replace(inRel, "Date", "NotAutomatic: yes\nDate", 1)),
 			lists+"-backports_main_binary-amd64_Packages", "Package: bash\nArchitecture: amd64\nVersion: 9\n"), Pass, ""},

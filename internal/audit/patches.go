@@ -224,23 +224,24 @@ func outdatedPackages(s system, _ Check) (bool, string, error) {
 	var outdated []string
 	for i, p := range installed {
 		if newest[i] != "" {
-			outdated = append(outdated, fmt.Sprintf("%s (%s, newest is %s)", p.name, p.version, newest[i]))
+			outdated = append(outdated, p.name)
 		}
 	}
-	return len(outdated) > 0, summarize("Outdated", outdated), nil
+	return len(outdated) > 0, summarize("outdated", outdated), nil
 }
 
 func halfInstalledPackages(s system, _ Check) (bool, string, error) {
 	_, broken, err := s.packages()
-	return len(broken) > 0, summarize("Not fully installed", broken), err
+	return len(broken) > 0, summarize("half installed", broken), err
 }
 
-func summarize(label string, items []string) string {
+func summarize(state string, names []string) string {
 	const shown = 3
-	if len(items) <= shown {
-		return fmt.Sprintf("%s: %s", label, strings.Join(items, ", "))
+	list := strings.Join(names[:min(shown, len(names))], ", ")
+	if len(names) > shown {
+		list += ", ..."
 	}
-	return fmt.Sprintf("%s: %s and %d more", label, strings.Join(items[:shown], ", "), len(items)-shown)
+	return fmt.Sprintf("%d %s: %s", len(names), state, list)
 }
 
 func restartPending(s system, _ Check) (bool, string, error) {

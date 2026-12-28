@@ -20,6 +20,12 @@ This creates one file, `routine`. Copy it to the machine you want to check.
 sudo ./routine check
 ```
 
+Each problem gets one line. Add its name to see why it matters and how to fix it:
+
+```
+sudo ./routine check ssh-root-login
+```
+
 Without `sudo` it still runs, and lists what it couldn't read. Scripts can use the exit code: `routine check --help` explains each one.
 
 The 25 built-in checks cover accounts, services, patches, ports and USB. They follow the style of the CIS benchmarks, but are not an official CIS assessment.
