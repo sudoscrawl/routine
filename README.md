@@ -2,7 +2,7 @@
 
 Finds what's insecure on an offline Linux machine, and says how to fix it.
 
-It reads files only. It never runs other programs, uses the network or changes anything.
+It checks by reading files. It never runs other programs or uses the network, and it writes only the key and reports you ask for.
 
 ## Build
 
@@ -36,8 +36,37 @@ To use your own checks instead, copy [benchmark.yaml](internal/audit/benchmark.y
 sudo ./routine check --benchmark plant.yaml
 ```
 
+## Signed reports
+
+A signed report shows which machine it came from, and whether it was edited since.
+
+1. On your first visit to a machine, create its key:
+
+   ```
+   sudo ./routine key
+   ```
+
+   Copy the line it prints into a file called `machines.yaml`, and keep that file somewhere safe. If you clone machines, do this after cloning.
+
+2. Save a report:
+
+   ```
+   sudo ./routine check --json report.json
+   ```
+
+3. Verify it on any Linux machine:
+
+   ```
+   ./routine verify report.json --machines machines.yaml
+   ```
+
+The answer is `GENUINE`, `CHANGED` or `UNKNOWN MACHINE`.
+
 ## Limits
 
 - If the machine is already compromised, don't trust the result.
+- Root on a machine can sign anything with its key.
+- `GENUINE` doesn't mean recent. Check the date it shows.
+- Reports aren't encrypted, and they list the machine's weaknesses.
 - Patch checks work only on Debian and Ubuntu, and only know about updates in the machine's own package lists.
 - Service checks need systemd.
