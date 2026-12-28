@@ -62,6 +62,8 @@ A signed report shows which machine it came from, and whether it was edited sinc
 
 The answer is `GENUINE`, `CHANGED` or `UNKNOWN MACHINE`.
 
+Add `--pdf report.pdf` to save a genuine report as a PDF for people to read. The PDF isn't signed, so keep the JSON as the official record.
+
 ## Limits
 
 - If the machine is already compromised, don't trust the result.
