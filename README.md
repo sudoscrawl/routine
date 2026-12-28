@@ -2,6 +2,8 @@
 
 Finds what's insecure on an offline Linux machine, and says how to fix it.
 
+Full docs: <https://sudoscrawl.github.io/routine/>
+
 It checks by reading files. It never runs other programs or uses the network, and it writes only the key and reports you ask for.
 
 ## Build
@@ -30,7 +32,7 @@ Without `sudo` it still runs, and lists what it couldn't read. Scripts can use t
 
 The 25 built-in checks cover accounts, services, patches, ports and USB. They follow the style of the CIS benchmarks, but are not an official CIS assessment.
 
-To use your own checks instead, copy [benchmark.yaml](internal/audit/benchmark.yaml), edit it and run:
+To use your own checks instead, copy [benchmark.yaml](https://github.com/sudoscrawl/routine/blob/main/internal/audit/benchmark.yaml), edit it and run:
 
 ```
 sudo ./routine check --benchmark plant.yaml
@@ -72,7 +74,7 @@ Before trusting a copy of `routine`, check it on a computer you trust, using the
 ./check-release.sh /path/to/folder-with-routine
 ```
 
-It reports `OK` or `ALTERED`. See [docs/tampering.md](docs/tampering.md) for how reports can be tampered with, and what each defence does and doesn't stop.
+It reports `OK` or `ALTERED`. See [how reports can be tampered with](https://github.com/sudoscrawl/routine/blob/main/docs/tampering.md), and what each defence does and does not stop.
 
 ## Limits
 
