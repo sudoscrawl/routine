@@ -1,0 +1,221 @@
+# The built-in checks. "why" and "fix" must make sense to someone with no
+# internet access, so say exactly what to change.
+
+- id: accounts-uid0
+  area: accounts
+  title: Only root has full control
+  type: extra_uid0_users
+  expect: no
+  why: An account with user ID 0 is another root, and is easy to overlook.
+  fix: Give each account listed its own user ID, or delete it with "userdel <name>".
+
+- id: accounts-empty-passwords
+  area: accounts
+  title: Every account needs a password
+  type: empty_passwords
+  expect: no
+  why: Anyone at the keyboard can log in to these accounts.
+  fix: Run "passwd <name>" to set a password, or "passwd -l <name>" to lock the account.
+
+- id: ssh-root-login
+  area: accounts
+  title: Root can't log in over SSH
+  type: sshd_option
+  option: PermitRootLogin
+  expect: no
+  why: Anyone who gets root's password or key controls this machine from the network.
+  fix: Set "PermitRootLogin no" in /etc/ssh/sshd_config, or in the file named above, then restart SSH.
+
+- id: ssh-empty-passwords
+  area: accounts
+  title: SSH refuses empty passwords
+  type: sshd_option
+  option: PermitEmptyPasswords
+  expect: no
+  why: Accounts without a password would be open to the whole network.
+  fix: Set "PermitEmptyPasswords no" in the file named above, then restart SSH.
+
+- id: accounts-password-age
+  area: accounts
+  title: New passwords expire within 365 days
+  type: login_defs_max_days
+  option: PASS_MAX_DAYS
+  expect: 365
+  why: A stolen password keeps working until someone changes it.
+  fix: Set "PASS_MAX_DAYS 365" in /etc/login.defs. For existing accounts, run "chage --maxdays 365 <name>".
+
+- id: service-telnet
+  area: services
+  title: Telnet is off
+  type: service_enabled
+  units: [telnet.socket, telnetd.service, inetutils-telnetd.service]
+  inetd: [telnet]
+  expect: no
+  why: Telnet sends passwords over the network unprotected.
+  fix: Remove the Telnet server and use SSH instead.
+
+- id: service-rsh
+  area: services
+  title: Remote shell (rsh) is off
+  type: service_enabled
+  units: [rsh.socket, rlogin.socket, rexec.socket]
+  inetd: [shell, login, exec]
+  expect: no
+  why: These old services trust other machines by name and send everything unprotected.
+  fix: Remove the rsh server and use SSH instead.
+
+- id: service-vsftpd
+  area: services
+  title: The FTP server (vsftpd) is off
+  type: service_enabled
+  units: [vsftpd.service]
+  expect: no
+  why: FTP sends passwords and files over the network unprotected.
+  fix: Run "systemctl disable --now vsftpd", and copy files with SFTP instead.
+
+- id: service-avahi
+  area: services
+  title: Network discovery (Avahi) is off
+  type: service_enabled
+  units: [avahi-daemon.service, avahi-daemon.socket]
+  expect: no
+  why: It announces this machine and its services to everyone on the network.
+  fix: Run "systemctl disable --now avahi-daemon.socket avahi-daemon.service".
+
+- id: service-cups
+  area: services
+  title: Printing (CUPS) is off
+  type: service_enabled
+  units: [cups.service, cups.socket, cups.path, cups-browsed.service]
+  expect: no
+  why: A machine that doesn't print doesn't need another service to attack.
+  fix: Run "systemctl disable --now cups.path cups.socket cups.service cups-browsed.service".
+
+- id: patches-age
+  area: patches
+  title: Package information is under 30 days old
+  type: package_lists_max_age_days
+  expect: 30
+  why: Old information hides security updates released since then.
+  fix: Update this machine from a current offline copy of its package archive.
+
+- id: patches-outdated
+  area: patches
+  title: No newer version in the package information
+  type: outdated_packages
+  expect: no
+  why: Newer versions often close holes that attackers already know about.
+  fix: Run "apt upgrade" with your offline package archive connected.
+
+- id: patches-half-installed
+  area: patches
+  title: No package is half installed
+  type: half_installed_packages
+  expect: no
+  why: An interrupted update can leave old, unsafe files in use.
+  fix: Run "dpkg --configure -a", then "apt --fix-broken install".
+
+- id: patches-restart
+  area: patches
+  title: No restart is pending
+  type: restart_pending
+  expect: no
+  why: The old kernel keeps running, holes included, until the machine restarts.
+  fix: Restart this machine when it is safe to do so.
+
+- id: patches-signatures
+  area: patches
+  title: Package signatures are checked
+  type: package_signatures_ignored
+  expect: no
+  why: A tampered package could be installed without any warning.
+  fix: Remove the setting named above, and give apt the archive's signing key instead.
+
+- id: port-21
+  area: ports
+  title: Port 21 (FTP) is closed to the network
+  type: listening_port
+  port: 21
+  expect: no
+  why: FTP sends passwords and files over the network unprotected.
+  fix: Find the program with "ss -tulpn", then stop it or limit it to 127.0.0.1.
+
+- id: port-23
+  area: ports
+  title: Port 23 (Telnet) is closed to the network
+  type: listening_port
+  port: 23
+  expect: no
+  why: Telnet sends passwords over the network unprotected.
+  fix: Find the program with "ss -tulpn", then stop it and use SSH instead.
+
+- id: port-111
+  area: ports
+  title: Port 111 (rpcbind) is closed to the network
+  type: listening_port
+  port: 111
+  expect: no
+  why: It tells anyone on the network which services this machine runs.
+  fix: If you don't use NFS, run "systemctl disable --now rpcbind.socket rpcbind.service".
+
+- id: port-445
+  area: ports
+  title: Port 445 (Windows file sharing) is closed to the network
+  type: listening_port
+  port: 445
+  expect: no
+  why: File sharing is a common way for malware to spread between machines.
+  fix: If this machine shares no files, run "systemctl disable --now smbd".
+
+- id: port-5900
+  area: ports
+  title: Port 5900 (VNC remote screen) is closed to the network
+  type: listening_port
+  port: 5900
+  expect: no
+  why: VNC can give someone else this screen and keyboard, often with a weak password.
+  fix: Find the program with "ss -tulpn", then stop it or limit it to 127.0.0.1.
+
+- id: usb-storage-blocked
+  area: usb
+  title: USB storage is blocked
+  type: module_blocked
+  module: usb-storage
+  expect: yes
+  why: A USB stick can bring malware in and take data out.
+  fix: Add "install usb-storage /bin/false" to /etc/modprobe.d/usb.conf. USB sticks will stop working.
+
+- id: usb-uas-blocked
+  area: usb
+  title: Fast USB storage (UAS) is blocked
+  type: module_blocked
+  module: uas
+  expect: yes
+  why: Newer USB drives use this instead of the usual USB storage driver.
+  fix: Add "install uas /bin/false" to /etc/modprobe.d/usb.conf. USB drives will stop working.
+
+- id: usb-storage-loaded
+  area: usb
+  title: USB storage isn't in use now
+  type: module_loaded
+  module: usb-storage
+  expect: no
+  why: Blocking USB storage has no effect while its driver is already loaded.
+  fix: Unplug USB drives and run "modprobe -r uas usb-storage", or restart.
+
+- id: usb-usbguard
+  area: usb
+  title: USBGuard is on
+  type: service_enabled
+  units: [usbguard.service]
+  expect: yes
+  why: Without it, a USB device posing as a keyboard can type commands.
+  fix: Install USBGuard and allow your own keyboard and mouse first, then run "systemctl enable --now usbguard".
+
+- id: usb-authorized-default
+  area: usb
+  title: New USB devices are refused by default
+  type: usb_authorized_by_default
+  expect: no
+  why: Any device plugged in starts working at once, before anyone approves it.
+  fix: Allow your own keyboard and mouse in USBGuard first. Then set "AuthorizedDefault=none" in /etc/usbguard/usbguard-daemon.conf and restart usbguard.
