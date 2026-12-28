@@ -17,4 +17,14 @@ release: test build
 	ssh-keygen -Y sign -f "$(KEY)" -n routine-release dist/SHA256SUMS
 	./check-release.sh dist
 
-.PHONY: build test release
+GEN = go run docs/gen_checks.go internal/audit/benchmark.yaml docs/site/checks.md
+
+docs:
+	$(GEN)
+	NO_MKDOCS_2_WARNING=1 mkdocs build
+
+docs-serve:
+	$(GEN)
+	NO_MKDOCS_2_WARNING=1 mkdocs serve
+
+.PHONY: build test release docs docs-serve
