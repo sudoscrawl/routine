@@ -90,6 +90,8 @@ func Sign(r Report, key ed25519.PrivateKey) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
+func decode(s string) ([]byte, error) { return base64.StdEncoding.Strict().DecodeString(s) }
+
 func envelope(report, signature []byte) []byte {
 	return fmt.Appendf(nil, `{"report":%s,"signature":"%s"}`, report, base64.StdEncoding.EncodeToString(signature))
 }

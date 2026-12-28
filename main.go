@@ -115,7 +115,7 @@ Exit codes:
 	}
 	check.Flags().StringVar(&custom, "benchmark", "", "use the checks in this YAML `file` instead of the built-in ones")
 	check.Flags().StringVar(&jsonFile, "json", "", "also save a signed report to this new `file`")
-	root.AddCommand(check, keyCommand())
+	root.AddCommand(check, keyCommand(), verifyCommand(&code))
 
 	if err := root.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
