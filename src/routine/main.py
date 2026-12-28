@@ -11,9 +11,9 @@ console = Console()
 
 @app.callback(invoke_without_command=True)
 def main(ctx: typer.Context, version: Annotated[bool, typer.Option("--version", "-v", help="Show version information", is_eager=False)] = False):
-    
+
     if version:
-        typer.echo(f"routine-cli version: {__version__}")
+        typer.echo(f"routine version: {__version__}")
         raise typer.Exit()
 
 
