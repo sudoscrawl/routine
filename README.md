@@ -2,7 +2,7 @@
 
 Finds what's insecure on an offline Linux machine, and says how to fix it.
 
-Full docs: <https://sudoscrawl.github.io/routine/>
+Full docs: <https://routine.ayushk.me>
 
 It checks by reading files. It never runs other programs or uses the network, and it writes only the key and reports you ask for.
 
