@@ -64,6 +64,16 @@ The answer is `GENUINE`, `CHANGED` or `UNKNOWN MACHINE`.
 
 Add `--pdf report.pdf` to save a genuine report as a PDF for people to read. The PDF isn't signed, so keep the JSON as the official record.
 
+## Checking your copy
+
+Before trusting a copy of `routine`, check it on a computer you trust, using the matching version of this repository:
+
+```
+./check-release.sh /path/to/folder-with-routine
+```
+
+It reports `OK` or `ALTERED`. See [docs/tampering.md](docs/tampering.md) for how reports can be tampered with, and what each defence does and doesn't stop.
+
 ## Limits
 
 - If the machine is already compromised, don't trust the result.
