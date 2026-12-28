@@ -9,7 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 )
 
 type Status int
@@ -19,6 +21,8 @@ const (
 	Fail
 	Unknown
 )
+
+func (s Status) String() string { return [...]string{"passed", "failed", "unknown"}[s] }
 
 type Result struct {
 	Check  Check
@@ -153,4 +157,18 @@ func (s system) exists(p string) (bool, error) {
 func parseDays(value string) int {
 	n, _ := strconv.Atoi(value) // validated when the benchmark was loaded
 	return n
+}
+
+// Clean keeps text from the machine on one line and free of terminal codes,
+// so a crafted file can't fake a line of the report.
+func Clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return ' '
+		}
+		if !unicode.IsPrint(r) {
+			return -1
+		}
+		return r
+	}, s)
 }

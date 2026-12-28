@@ -2,16 +2,22 @@ package main
 
 import (
 	"cmp"
+	"crypto/ed25519"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
-	"unicode"
+	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/sudoscrawl/routine/internal/audit"
+	"github.com/sudoscrawl/routine/internal/report"
 )
+
+const version = "0.1.0"
 
 const (
 	exitFailed     = 1
@@ -24,12 +30,12 @@ func main() {
 	root := &cobra.Command{
 		Use:               "routine",
 		Short:             "Find what's insecure on an offline Linux machine, and how to fix it",
-		Version:           "0.1.0",
+		Version:           version,
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		CompletionOptions: cobra.CompletionOptions{HiddenDefaultCmd: true},
 	}
-	var custom string
+	var custom, jsonFile string
 	check := &cobra.Command{
 		Use:   "check [name]",
 		Short: "Check this machine",
@@ -40,9 +46,27 @@ Exit codes:
   0  all checks passed
   1  at least one check failed
   2  nothing failed, but some checks couldn't be done
-  3  the audit didn't run`,
+  3  the audit didn't run, or its report couldn't be saved`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
+			var key ed25519.PrivateKey
+			if jsonFile != "" {
+				if len(args) > 0 {
+					return errors.New("Only a full check can be exported.")
+				}
+				if os.Geteuid() != 0 {
+					return errNotRoot
+				}
+				if _, err := os.Lstat(jsonFile); err == nil {
+					return fmt.Errorf("%s already exists", jsonFile)
+				}
+				var err error
+				if key, err = report.LoadKey(keyFile); errors.Is(err, fs.ErrNotExist) {
+					return errors.New("This machine has no key yet. Run: sudo routine key")
+				} else if err != nil {
+					return err
+				}
+			}
 			benchmark, err := audit.Builtin()
 			if custom != "" {
 				benchmark, err = audit.Load(custom)
@@ -50,14 +74,15 @@ Exit codes:
 			if err != nil {
 				return err
 			}
-			var report string
+			var output string
+			var results []audit.Result
 			if len(args) == 1 {
 				i := slices.IndexFunc(benchmark.Checks, func(c audit.Check) bool { return c.ID == args[0] })
 				if i < 0 {
 					return fmt.Errorf("No check is called %q", args[0])
 				}
 				benchmark.Checks = benchmark.Checks[i : i+1]
-				report, code = explain(audit.Run(benchmark)[0])
+				output, code = explain(audit.Run(benchmark)[0])
 			} else {
 				isRoot := os.Geteuid() == 0
 				command := "routine check"
@@ -65,16 +90,32 @@ Exit codes:
 					command = "sudo " + command
 				}
 				if custom != "" {
-					command += " --benchmark " + clean(custom)
+					command += " --benchmark " + audit.Clean(custom)
 				}
-				report, code = render(benchmark, audit.Run(benchmark), isRoot, command)
+				results = audit.Run(benchmark)
+				output, code = render(benchmark, results, isRoot, command)
 			}
-			_, err = os.Stdout.WriteString(report)
+			if _, err = os.Stdout.WriteString(output); err != nil || jsonFile == "" {
+				return err
+			}
+			machine, err := os.Hostname()
+			if err != nil {
+				return err
+			}
+			signed, err := report.Sign(report.New(machine, version, time.Now(), benchmark, results), key)
+			if err != nil {
+				return err
+			}
+			if err := report.Save(jsonFile, signed); err != nil {
+				return err
+			}
+			_, err = fmt.Printf("Saved signed report: %s\n", audit.Clean(jsonFile))
 			return err
 		},
 	}
 	check.Flags().StringVar(&custom, "benchmark", "", "use the checks in this YAML `file` instead of the built-in ones")
-	root.AddCommand(check)
+	check.Flags().StringVar(&jsonFile, "json", "", "also save a signed report to this new `file`")
+	root.AddCommand(check, keyCommand())
 
 	if err := root.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -96,14 +137,14 @@ func render(b audit.Benchmark, results []audit.Result, isRoot bool, command stri
 			passes++
 		case audit.Fail:
 			failures++
-			firstFailed = cmp.Or(firstFailed, clean(r.Check.ID))
-			fmt.Fprintf(&failed, "  %-26s %s\n", clean(r.Check.ID), clean(r.Detail))
+			firstFailed = cmp.Or(firstFailed, audit.Clean(r.Check.ID))
+			fmt.Fprintf(&failed, "  %-26s %s\n", audit.Clean(r.Check.ID), audit.Clean(r.Detail))
 		case audit.Unknown:
 			unknowns++
 			if r.NeedsRoot && !isRoot {
 				needRoot++
 			}
-			group := clean(r.Check.Area) + "\t" + clean(r.Detail)
+			group := audit.Clean(r.Check.Area) + "\t" + audit.Clean(r.Detail)
 			if count[group] == 0 {
 				unknown = append(unknown, group)
 			}
@@ -111,7 +152,7 @@ func render(b audit.Benchmark, results []audit.Result, isRoot bool, command stri
 		}
 	}
 
-	report := "Benchmark: " + clean(b.Source) + "\n\n"
+	report := "Benchmark: " + audit.Clean(b.String()) + "\n\n"
 	if failures > 0 {
 		report += "Failed\n" + failed.String() + "\n"
 	}
@@ -143,27 +184,13 @@ func render(b audit.Benchmark, results []audit.Result, isRoot bool, command stri
 
 // explain shows everything about one check.
 func explain(r audit.Result) (string, int) {
-	id, goal := clean(r.Check.ID), clean(r.Check.Title)
+	id, goal := audit.Clean(r.Check.ID), audit.Clean(r.Check.Title)
 	switch r.Status {
 	case audit.Fail:
 		return fmt.Sprintf("%s: failed\n\n  Goal   %s\n  Found  %s\n  Why    %s\n  Fix    %s\n",
-			id, goal, clean(r.Detail), clean(r.Check.Why), clean(r.Check.Fix)), exitFailed
+			id, goal, audit.Clean(r.Detail), audit.Clean(r.Check.Why), audit.Clean(r.Check.Fix)), exitFailed
 	case audit.Unknown:
-		return fmt.Sprintf("%s: couldn't check\n\n  Goal    %s\n  Reason  %s\n", id, goal, clean(r.Detail)), exitIncomplete
+		return fmt.Sprintf("%s: couldn't check\n\n  Goal    %s\n  Reason  %s\n", id, goal, audit.Clean(r.Detail)), exitIncomplete
 	}
 	return fmt.Sprintf("%s: passed\n\n  Goal  %s\n", id, goal), 0
-}
-
-// clean keeps text from the machine on one line and free of terminal codes,
-// so a crafted file can't fake a line of the report.
-func clean(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsSpace(r) {
-			return ' '
-		}
-		if !unicode.IsPrint(r) {
-			return -1
-		}
-		return r
-	}, s)
 }

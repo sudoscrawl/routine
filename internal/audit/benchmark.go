@@ -35,32 +35,49 @@ type Check struct {
 }
 
 type Benchmark struct {
-	Source string
-	Checks []Check
+	Name   string  `json:"name"`
+	Custom bool    `json:"custom"`
+	SHA256 string  `json:"sha256"`
+	Checks []Check `json:"-"`
+}
+
+func (b Benchmark) String() string {
+	if b.Custom {
+		return fmt.Sprintf("%s (custom, sha256 %s)", b.Name, b.SHA256)
+	}
+	return b.Name + " (built in)"
 }
 
 func Builtin() (Benchmark, error) {
 	checks, err := parse(builtin)
-	return Benchmark{"routine-linux v1 (built in)", checks}, err
+	return Benchmark{"routine-linux v1", false, hash(builtin), checks}, err
 }
 
 func Load(path string) (Benchmark, error) {
-	data, err := os.ReadFile(path)
+	data, err := ReadFile(path)
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return Benchmark{}, fmt.Errorf("Can't read %s: no such file", path)
-		}
-		var pathErr *fs.PathError
-		if errors.As(err, &pathErr) {
-			err = pathErr.Err
-		}
-		return Benchmark{}, fmt.Errorf("Can't read %s: %w", path, err)
+		return Benchmark{}, err
 	}
 	checks, err := parse(data)
 	if err != nil {
 		return Benchmark{}, fmt.Errorf("%s: %w", path, err)
 	}
-	return Benchmark{fmt.Sprintf("%s (custom, sha256 %x)", path, sha256.Sum256(data)), checks}, nil
+	return Benchmark{path, true, hash(data), checks}, nil
+}
+
+func hash(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
+
+// ReadFile is os.ReadFile with errors a person can act on.
+func ReadFile(path string) ([]byte, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("Can't read %s: no such file", path)
+	}
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return nil, fmt.Errorf("Can't read %s: %w", path, pathErr.Err)
+	}
+	return data, err
 }
 
 func parse(data []byte) ([]Check, error) {

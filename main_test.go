@@ -18,8 +18,8 @@ func TestRender(t *testing.T) {
 		code    int
 		want    string
 	}{
-		{[]audit.Result{pass}, false, 0, "Benchmark: x\n\n1 passed, 0 failed, 0 couldn't check\n"},
-		{[]audit.Result{unknown, fail, unknown}, true, 1, `Benchmark: x
+		{[]audit.Result{pass}, false, 0, "Benchmark: x (built in)\n\n1 passed, 0 failed, 0 couldn't check\n"},
+		{[]audit.Result{unknown, fail, unknown}, true, 1, `Benchmark: x (built in)
 
 Failed
   a-b                        bad [2Jvalue
@@ -30,7 +30,7 @@ Couldn't check
 0 passed, 1 failed, 2 couldn't check
 To see why one matters and how to fix it: routine check a-b
 `},
-		{[]audit.Result{pass, unknown}, false, 2, `Benchmark: x
+		{[]audit.Result{pass, unknown}, false, 2, `Benchmark: x (built in)
 
 Couldn't check
   usb (1)                    R
@@ -39,7 +39,7 @@ Couldn't check
 1 check needs root. Run: sudo routine check
 `},
 	} {
-		report, code := render(audit.Benchmark{Source: "x"}, test.results, test.isRoot, "routine check")
+		report, code := render(audit.Benchmark{Name: "x"}, test.results, test.isRoot, "routine check")
 		if code != test.code || report != test.want {
 			t.Errorf("got exit %d and:\n%s\nwant exit %d and:\n%s", code, report, test.code, test.want)
 		}
