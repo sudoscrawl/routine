@@ -17,7 +17,7 @@ import (
 	"github.com/sudoscrawl/routine/internal/report"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 const (
 	exitFailed     = 1

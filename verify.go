@@ -26,7 +26,7 @@ func verifyCommand(code *int) *cobra.Command {
 
 Exit codes:
   0  genuine, even if some of its checks failed
-  1  changed after signing
+  1  changed after signing, or made with altered checks
   2  signed by a machine that isn't in your list
   3  nothing was verified, or the PDF couldn't be saved`,
 		Args: cobra.ExactArgs(1),
@@ -61,6 +61,13 @@ Exit codes:
 			case !known:
 				*code = exitUnknownMachine
 				output = fmt.Sprintf("UNKNOWN MACHINE  This key isn't in %s: %s\n", audit.Clean(machinesFile), report.Fingerprint(key))
+			case !r.Benchmark.Custom && !r.Benchmark.Released():
+				if audit.CompareVersions(r.Routine, version) > 0 {
+					made := audit.Clean(r.Routine)
+					return fmt.Errorf("This report was made by routine %s. Verify it with that version or later.", made)
+				}
+				*code = exitChanged
+				output = fmt.Sprintf("ALTERED CHECKS  Don't trust this report. %s signed it, but its checks aren't the released ones.\n", audit.Clean(name))
 			default:
 				output = fmt.Sprintf("GENUINE  Signed by %s. Not changed since.\nChecked %s with %s\n%d passed, %d failed, %d couldn't check\n",
 					audit.Clean(name), r.Time.UTC().Format("2006-01-02 15:04 UTC"), audit.Clean(r.Benchmark.String()),

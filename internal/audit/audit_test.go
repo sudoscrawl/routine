@@ -205,6 +205,20 @@ func TestBuiltinHas25Checks(t *testing.T) {
 	}
 }
 
+func TestBuiltinIsReleased(t *testing.T) {
+	b, err := Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !b.Released() {
+		t.Errorf("benchmark.yaml changed: add %s to releasedChecks, and keep the old ones", b.SHA256)
+	}
+	b.SHA256 = "x"
+	if b.Released() {
+		t.Error("unknown checks count as released")
+	}
+}
+
 func TestBadBenchmarks(t *testing.T) {
 	const rest = ", area: a, title: t, why: w, fix: f"
 	for yaml, want := range map[string]string{
@@ -231,12 +245,12 @@ func TestCompareVersions(t *testing.T) {
 	for i, a := range ordered {
 		for j, b := range ordered {
 			want := max(-1, min(1, i-j))
-			if got := compareVersions(a, b); got != want {
-				t.Errorf("compareVersions(%q, %q) = %d, want %d", a, b, got, want)
+			if got := CompareVersions(a, b); got != want {
+				t.Errorf("CompareVersions(%q, %q) = %d, want %d", a, b, got, want)
 			}
 		}
 	}
-	if compareVersions("0:1.0-0", "1.00") != 0 {
+	if CompareVersions("0:1.0-0", "1.00") != 0 {
 		t.Error("0:1.0-0 and 1.00 should be equal")
 	}
 }

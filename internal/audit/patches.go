@@ -209,7 +209,7 @@ func outdatedPackages(s system, _ Check) (bool, string, error) {
 				if arch != installed[i].arch && arch != "all" && installed[i].arch != "all" {
 					continue
 				}
-				if compareVersions(f["version"], cmp.Or(newest[i], installed[i].version)) > 0 {
+				if CompareVersions(f["version"], cmp.Or(newest[i], installed[i].version)) > 0 {
 					newest[i] = f["version"]
 				}
 			}
@@ -263,7 +263,7 @@ func restartPending(s system, _ Check) (bool, string, error) {
 	}
 	for _, name := range names {
 		kernel, ok := strings.CutPrefix(name, "vmlinuz-")
-		if ok && strings.HasSuffix(kernel, "-"+flavor) && compareVersions(kernel, running) > 0 {
+		if ok && strings.HasSuffix(kernel, "-"+flavor) && CompareVersions(kernel, running) > 0 {
 			return true, fmt.Sprintf("Running kernel %s, but %s is installed", running, kernel), nil
 		}
 	}
@@ -327,8 +327,8 @@ func packageSignaturesIgnored(s system, _ Check) (bool, string, error) {
 	return false, "Package signatures are checked", nil
 }
 
-// compareVersions follows dpkg's ordering rules.
-func compareVersions(a, b string) int {
+// CompareVersions follows dpkg's ordering rules.
+func CompareVersions(a, b string) int {
 	epochA, upstreamA, revisionA := splitVersion(a)
 	epochB, upstreamB, revisionB := splitVersion(b)
 	return cmp.Or(cmp.Compare(epochA, epochB), compareParts(upstreamA, upstreamB), compareParts(revisionA, revisionB))

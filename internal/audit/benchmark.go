@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"slices"
 	"strconv"
 
 	"go.yaml.in/yaml/v3"
@@ -40,6 +41,14 @@ type Benchmark struct {
 	SHA256 string  `json:"sha256"`
 	Checks []Check `json:"-"`
 }
+
+// releasedChecks holds the fingerprint of every built-in set ever released, so
+// old reports still verify. Add to it when benchmark.yaml changes.
+var releasedChecks = []string{
+	"fc7127439ccaab05038c88a5e923a321589d584eea3b288c041e33ba305ae0bf", // routine-linux v1
+}
+
+func (b Benchmark) Released() bool { return slices.Contains(releasedChecks, b.SHA256) }
 
 func (b Benchmark) String() string {
 	if b.Custom {
